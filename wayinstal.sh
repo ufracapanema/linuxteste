@@ -126,6 +126,19 @@ greeter-hide-users=false
 user-session=labwc
 EOF
 
+cat << 'EOF' > /etc/lightdm/lightdm-gtk-greeter.conf
+[greeter]
+theme-name=Orchis-Dark
+icon-theme-name=Papirus-Dark
+font-name=DejaVu Sans 10
+background=#1e1e1e
+EOF
+
+systemctl set-default graphical.target
+systemctl enable NetworkManager
+systemctl enable lightdm
+
+
 # ==============================================================================
 # BLOCO 6: CONFIGURAÇÃO DO PERFIL DO USUÁRIO (WAYLAND, TEMAS, MENU E PAINEL)
 # ==============================================================================
@@ -135,9 +148,8 @@ USUARIO=$(awk -F: '$3 >= 1000 && $3 < 60000 {print $1; exit}' /etc/passwd)
 if [ -n "$USUARIO" ]; then
     HOME_DIR=$(eval echo "~$USUARIO")
 
-    # Adiciona usuário aos grupos sudo e video/input/seat (para Wayland)
+    # Adiciona usuário aos grupos sudo, video e input
     usermod -aG sudo,video,input "$USUARIO"
-    usermod -aG seat "$USUARIO" 2>/dev/null || true
 
     # --- SUB-BLOCO 6.1: Diretórios e pastas padrão pt_BR ---
     mkdir -p "$HOME_DIR/.config/labwc"
