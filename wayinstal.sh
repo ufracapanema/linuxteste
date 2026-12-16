@@ -45,15 +45,17 @@ setupcon -k --force || true
 
 
 # ==============================================================================
-# BLOCO 3: BASE GRÁFICA (WAYLAND + XORG MÍNIMO P/ GREETER) E PLYMOUTH (BGRT)
+# BLOCO 3: BASE GRÁFICA (WAYLAND + SESSÃO + XORG MÍNIMO) E PLYMOUTH (BGRT)
 # ==============================================================================
-printf "=== [3/7] Instalando base gráfica, Xwayland e Plymouth (BGRT) ===\n"
+printf "=== [3/7] Instalando base gráfica, sessão Wayland e Plymouth (BGRT) ===\n"
 apt-get install -y --no-install-recommends \
     xserver-xorg-core \
     xserver-xorg-input-libinput \
     libgl1-mesa-dri \
     xwayland \
     dbus-x11 \
+    dbus-user-session \
+    libpam-systemd \
     polkitd \
     wl-clipboard \
     grim \
@@ -194,7 +196,13 @@ EOF
 XKB_DEFAULT_MODEL=abnt2
 XKB_DEFAULT_LAYOUT=br
 GTK_THEME=Orchis-Dark
+WLR_NO_HARDWARE_CURSORS=1
 EOF
+
+    # Ativa renderização por software automaticamente se rodar em Máquina Virtual
+    if systemd-detect-virt -q 2>/dev/null; then
+        printf "WLR_RENDERER=pixman\n" >> "$HOME_DIR/.config/labwc/environment"
+    fi
 
     # --- SUB-BLOCO 6.4: Autostart do Labwc ---
     cat << 'EOF' > "$HOME_DIR/.config/labwc/autostart"
