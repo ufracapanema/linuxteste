@@ -68,12 +68,12 @@ update-initramfs -u
 
 
 # ==============================================================================
-# BLOCO 4: COMPOSITOR WAYLAND (LABWC), PAINEL, MENU, RESOLUÇÃO E LOGIN (LIGHTDM)
+# BLOCO 4: COMPOSITOR WAYLAND (LABWC), PAINEL (WAYBAR), MENU, RESOLUÇÃO E LOGIN
 # ==============================================================================
-printf "=== [4/7] Instalando Labwc, SFWBar, Wofi, wdisplays e LightDM ===\n"
+printf "=== [4/7] Instalando Labwc, Waybar, Wofi, wdisplays e LightDM ===\n"
 apt-get install -y --no-install-recommends \
     labwc \
-    sfwbar \
+    waybar \
     wofi \
     wdisplays \
     menu-xdg \
@@ -153,7 +153,7 @@ if [ -n "$USUARIO" ]; then
 
     # --- SUB-BLOCO 6.1: Diretórios e pastas padrão pt_BR ---
     mkdir -p "$HOME_DIR/.config/labwc"
-    mkdir -p "$HOME_DIR/.config/sfwbar"
+    mkdir -p "$HOME_DIR/.config/waybar"
     mkdir -p "$HOME_DIR/.config/wofi"
     mkdir -p "$HOME_DIR/.config/gtk-3.0"
     mkdir -p "$HOME_DIR/.config/gtk-4.0"
@@ -198,8 +198,8 @@ EOF
 
     # --- SUB-BLOCO 6.4: Autostart do Labwc ---
     cat << 'EOF' > "$HOME_DIR/.config/labwc/autostart"
-# Inicia o painel inferior SFWBar
-sfwbar &
+# Inicia o painel inferior Waybar
+waybar &
 
 # Agente de autenticação (montagem de discos e rede)
 lxpolkit &
@@ -294,66 +294,78 @@ window {
 }
 EOF
 
-    # --- SUB-BLOCO 6.7: Painel SFWBar (Botão Menu + Barra só de Ícones + Bandeja + Relógio) ---
-    cat << 'EOF' > "$HOME_DIR/.config/sfwbar/sfwbar.config"
-# Estilo escuro alinhado ao Orchis-Dark
-window#sfwbar {
+    # --- SUB-BLOCO 6.7: Painel Waybar (Botão Menu + Barra só de Ícones + Bandeja + Relógio) ---
+    cat << 'EOF' > "$HOME_DIR/.config/waybar/config"
+{
+    "layer": "top",
+    "position": "bottom",
+    "height": 34,
+    "spacing": 4,
+    "modules-left": ["custom/menu", "wlr/taskbar"],
+    "modules-right": ["tray", "clock"],
+
+    "custom/menu": {
+        "format": "☰ Menu",
+        "tooltip": false,
+        "on-click": "pkill wofi || wofi --show drun"
+    },
+    "wlr/taskbar": {
+        "format": "{icon}",
+        "icon-size": 20,
+        "icon-theme": "Papirus-Dark",
+        "tooltip-format": "{title}",
+        "on-click": "activate",
+        "on-click-middle": "close"
+    },
+    "tray": {
+        "icon-size": 18,
+        "spacing": 8
+    },
+    "clock": {
+        "format": "{:%H:%M\n%d/%m/%Y}",
+        "tooltip-format": "{:%A, %d de %B de %Y}"
+    }
+}
+EOF
+
+    cat << 'EOF' > "$HOME_DIR/.config/waybar/style.css"
+* {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 12px;
+    border: none;
+    border-radius: 0;
+}
+window#waybar {
     background-color: rgba(30, 30, 30, 0.96);
     color: #ffffff;
-    font-family: "DejaVu Sans";
-    font-size: 12px;
 }
-button#menu_btn {
+#custom-menu {
     background-color: #2b5b84;
     color: #ffffff;
     font-weight: bold;
-    padding: 4px 12px;
-    margin: 2px 4px 2px 0px;
+    padding: 0 14px;
+    margin: 3px 6px 3px 3px;
     border-radius: 4px;
 }
-button#taskbar_normal, button#taskbar_active {
-    padding: 2px 6px;
-    margin: 2px;
+#taskbar button {
+    padding: 0 8px;
+    margin: 3px 2px;
     border-radius: 4px;
+    background-color: transparent;
 }
-button#taskbar_active {
+#taskbar button.active {
     background-color: #333333;
 }
-label#clock {
-    padding: 0px 10px;
-    font-weight: bold;
+#taskbar button:hover {
+    background-color: #2b5b84;
 }
-
-layout {
-    pos = "bottom"
-    layer = "top"
-    exclusive_zone = "auto"
-
-    button {
-        id = "menu_btn"
-        value = "☰ Menu"
-        action = "pkill wofi || wofi --show drun"
-    }
-
-    taskbar {
-        icons = true
-        labels = false
-        sort = true
-        action[1] = Minimize
-        action[3] = Close
-    }
-
-    spacer {}
-
-    tray {
-        rows = 1
-    }
-
-    label {
-        id = "clock"
-        value = Time("%H:%M  %d/%m/%Y")
-        interval = 1000
-    }
+#tray {
+    padding: 0 8px;
+}
+#clock {
+    padding: 0 10px;
+    font-weight: bold;
+    font-size: 11px;
 }
 EOF
 
