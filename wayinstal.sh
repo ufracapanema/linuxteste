@@ -68,9 +68,9 @@ update-initramfs -u
 
 
 # ==============================================================================
-# BLOCO 4: COMPOSITOR WAYLAND (LABWC), PAINEL (SFWBAR), MENU (WOFI) E RESOLUÇÃO
+# BLOCO 4: COMPOSITOR WAYLAND (LABWC), PAINEL, MENU, RESOLUÇÃO E LOGIN (LIGHTDM)
 # ==============================================================================
-printf "=== [4/7] Instalando Labwc, SFWBar, Wofi e wdisplays ===\n"
+printf "=== [4/7] Instalando Labwc, SFWBar, Wofi, wdisplays e LightDM ===\n"
 apt-get install -y --no-install-recommends \
     labwc \
     sfwbar \
@@ -78,13 +78,16 @@ apt-get install -y --no-install-recommends \
     wdisplays \
     menu-xdg \
     desktop-file-utils \
-    xdg-user-dirs
+    xdg-user-dirs \
+    lightdm \
+    lightdm-gtk-greeter \
+    accountsservice
 
 
 # ==============================================================================
-# BLOCO 5: REDE, NAVEGADOR, TEMAS, LINUX TOYS E COMPILAÇÃO DO LY
+# BLOCO 5: REDE, NAVEGADOR, TEMAS, LINUX TOYS E CONFIGURAÇÃO DO LIGHTDM
 # ==============================================================================
-printf "=== [5/7] Instalando rede, Chromium, temas e compilando o Ly ===\n"
+printf "=== [5/7] Instalando rede, Chromium, temas e configurando LightDM ===\n"
 apt-get install -y --no-install-recommends \
     network-manager \
     network-manager-gnome \
@@ -107,48 +110,32 @@ apt-get install -y --no-install-recommends \
     curl \
     sudo \
     zenity \
-    gir1.2-gtk-3.0 \
-    git \
-    ca-certificates \
-    build-essential \
-    libpam0g-dev \
-    libxcb-xkb-dev \
-    xz-utils
+    gir1.2-gtk-3.0
 
 # Habilita gerenciamento total das interfaces pelo NetworkManager
 if [ -f /etc/NetworkManager/NetworkManager.conf ]; then
     sed -i 's/managed=false/managed=true/g' /etc/NetworkManager/NetworkManager.conf
 fi
 
-# Baixa o binário oficial do Zig em /tmp (para compilar o Ly)
-rm -rf /tmp/zig /tmp/zig.tar.xz /tmp/ly
-curl -fsSL https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz -o /tmp/zig.tar.xz
-tar -xf /tmp/zig.tar.xz -C /tmp
-mv /tmp/zig-linux-x86_64-0.13.0 /tmp/zig
+# Configura o LightDM: lista de usuários visível, sessão Labwc padrão e tema escuro
+mkdir -p /etc/lightdm/lightdm.conf.d
+cat << 'EOF' > /etc/lightdm/lightdm.conf.d/01-wayland.conf
+[Seat:*]
+greeter-hide-users=false
+user-session=labwc
+EOF
 
-# Clona, compila e instala o Ly (fairyglade/ly)
-git clone --depth 1 https://github.com/fairyglade/ly.git /tmp/ly
-cd /tmp/ly
-/tmp/zig/zig build
-/tmp/zig/zig build installexe -Dinit_system=systemd
-cd /
+cat << 'EOF' > /etc/lightdm/lightdm-gtk-greeter.conf
+[greeter]
+theme-name=Orchis-Dark
+icon-theme-name=Papirus-Dark
+font-name=DejaVu Sans 10
+background=#1e1e1e
+EOF
 
-# Remove arquivos temporários e pacotes de compilação
-rm -rf /tmp/ly /tmp/zig /tmp/zig.tar.xz
-apt-get purge -y --auto-remove git build-essential libpam0g-dev libxcb-xkb-dev xz-utils
-
-# Configura o Ly para salvar último usuário e sessão Wayland (Labwc)
-if [ -f /etc/ly/config.ini ]; then
-    sed -i 's/^#* *save *=.*/save = true/' /etc/ly/config.ini
-    sed -i 's/^#* *load *=.*/load = true/' /etc/ly/config.ini
-    sed -i 's/^#* *hide_borders *=.*/hide_borders = false/' /etc/ly/config.ini
-    sed -i 's/^#* *blank_password *=.*/blank_password = false/' /etc/ly/config.ini
-fi
-
-systemctl disable getty@tty2.service 2>/dev/null || true
 systemctl set-default graphical.target
 systemctl enable NetworkManager
-systemctl enable ly.service
+systemctl enable lightdm
 
 
 # ==============================================================================
@@ -406,5 +393,4 @@ apt-get clean
 printf "\n=================================================================\n"
 printf "Instalação Wayland concluída com sucesso!\n"
 printf "Reinicie o sistema digitando: reboot\n"
-printf "Na tela do Ly, selecione 'labwc' como sessão e faça login.\n"
 printf "=================================================================\n"
