@@ -45,19 +45,21 @@ setupcon -k --force || true
 
 
 # ==============================================================================
-# BLOCO 3: SERVIDOR WAYLAND BASE, XWAYLAND E TELA DE BOOT (PLYMOUTH + BGRT)
+# BLOCO 3: BASE GRÁFICA (WAYLAND + XORG MÍNIMO P/ GREETER) E PLYMOUTH (BGRT)
 # ==============================================================================
-printf "=== [3/7] Instalando base Wayland, Xwayland e Plymouth (BGRT) ===\n"
+printf "=== [3/7] Instalando base gráfica, Xwayland e Plymouth (BGRT) ===\n"
 apt-get install -y --no-install-recommends \
-    seatd \
+    xserver-xorg-core \
+    xserver-xorg-input-libinput \
+    libgl1-mesa-dri \
     xwayland \
+    dbus-x11 \
+    polkitd \
     wl-clipboard \
     grim \
     slurp \
     plymouth \
     plymouth-themes
-
-systemctl enable seatd
 
 plymouth-set-default-theme bgrt
 if [ -f /etc/default/grub ]; then
@@ -115,26 +117,14 @@ if [ -f /etc/NetworkManager/NetworkManager.conf ]; then
     sed -i 's/managed=false/managed=true/g' /etc/NetworkManager/NetworkManager.conf
 fi
 
-# Configura o LightDM: lista de usuários visível, sessão Labwc padrão e tema escuro
+# Configura o LightDM: greeter GTK, lista de usuários visível, sessão Labwc e tema escuro
 mkdir -p /etc/lightdm/lightdm.conf.d
 cat << 'EOF' > /etc/lightdm/lightdm.conf.d/01-wayland.conf
 [Seat:*]
+greeter-session=lightdm-gtk-greeter
 greeter-hide-users=false
 user-session=labwc
 EOF
-
-cat << 'EOF' > /etc/lightdm/lightdm-gtk-greeter.conf
-[greeter]
-theme-name=Orchis-Dark
-icon-theme-name=Papirus-Dark
-font-name=DejaVu Sans 10
-background=#1e1e1e
-EOF
-
-systemctl set-default graphical.target
-systemctl enable NetworkManager
-systemctl enable lightdm
-
 
 # ==============================================================================
 # BLOCO 6: CONFIGURAÇÃO DO PERFIL DO USUÁRIO (WAYLAND, TEMAS, MENU E PAINEL)
