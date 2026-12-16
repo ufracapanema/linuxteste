@@ -1,0 +1,2 @@
+# linuxteste
+scripsts linux
