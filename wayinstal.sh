@@ -85,7 +85,7 @@ apt-get install -y --no-install-recommends \
 
 
 # ==============================================================================
-# BLOCO 5: REDE, NAVEGADOR, TEMAS, LINUX TOYS E CONFIGURAÇÃO DO LIGHTDM
+# BLOCO 5: REDE, NAVEGADOR, TEMAS E CONFIGURAÇÃO DO LIGHTDM
 # ==============================================================================
 printf "=== [5/7] Instalando rede, Chromium, temas e configurando LightDM ===\n"
 apt-get install -y --no-install-recommends \
@@ -108,9 +108,7 @@ apt-get install -y --no-install-recommends \
     librsvg2-common \
     gtk2-engines-murrine \
     curl \
-    sudo \
-    zenity \
-    gir1.2-gtk-3.0
+    sudo
 
 # Habilita gerenciamento total das interfaces pelo NetworkManager
 if [ -f /etc/NetworkManager/NetworkManager.conf ]; then
@@ -147,7 +145,7 @@ USUARIO=$(awk -F: '$3 >= 1000 && $3 < 60000 {print $1; exit}' /etc/passwd)
 if [ -n "$USUARIO" ]; then
     HOME_DIR=$(eval echo "~$USUARIO")
 
-    # Adiciona usuário aos grupos sudo (para Linux Toys) e video/input/seat (para Wayland)
+    # Adiciona usuário aos grupos sudo e video/input/seat (para Wayland)
     usermod -aG sudo,video,input "$USUARIO"
     usermod -aG seat "$USUARIO" 2>/dev/null || true
 
@@ -379,11 +377,7 @@ EOF
         fi
     done
 
-    # --- SUB-BLOCO 6.9: Instalação do Linux Toys (Central/Loja de Aplicativos) ---
-    printf "=== Instalando Linux Toys para o usuário: %s ===\n" "$USUARIO"
-    su - "$USUARIO" -c "curl -fsSL https://linux.toys/install.sh | bash" || true
-
-    # --- SUB-BLOCO 6.10: Atualização de caches e permissões ---
+    # --- SUB-BLOCO 6.9: Atualização de caches e permissões ---
     update-desktop-database /usr/share/applications 2>/dev/null || true
     su - "$USUARIO" -c "update-desktop-database ~/.local/share/applications" 2>/dev/null || true
     gtk-update-icon-cache -f /usr/share/icons/Papirus-Dark 2>/dev/null || true
